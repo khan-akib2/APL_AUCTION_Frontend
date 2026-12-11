@@ -27,7 +27,7 @@ export default function LoginPage() {
           toast('Your session has expired. Please sign in again.', 'warning');
         }
       }
-      const savedEmail = localStorage.getItem('apl_saved_email');
+      const savedEmail = localStorage.getItem('rpl_saved_email');
       if (savedEmail) {
         setEmail(savedEmail);
         setRememberMe(true);
@@ -58,9 +58,9 @@ export default function LoginPage() {
       }
 
       if (rememberMe) {
-        try { localStorage.setItem('apl_saved_email', email.trim()); } catch {}
+        try { localStorage.setItem('rpl_saved_email', email.trim()); } catch {}
       } else {
-        try { localStorage.removeItem('apl_saved_email'); } catch {}
+        try { localStorage.removeItem('rpl_saved_email'); } catch {}
       }
 
       if (data.user.role === 'captain') {
@@ -83,7 +83,7 @@ export default function LoginPage() {
 
   const handleForgotPassword = (e) => {
     e.preventDefault();
-    toast('Please contact the APL administrator to reset or retrieve your credentials.', 'info');
+    toast('Please contact the RPL administrator to reset or retrieve your credentials.', 'info');
   };
 
   return (
@@ -103,17 +103,19 @@ export default function LoginPage() {
         {/* Soft decorative background glow */}
         <div className="absolute top-1/4 -left-20 w-80 h-80 rounded-full bg-emerald-600/10 blur-3xl pointer-events-none" />
 
-        {/* Top: APL Season 8 Official Logo */}
+        {/* Top: RPL Official Logo */}
         <div className="relative z-10 flex flex-col items-center text-center mt-2 md:mt-4">
-          <div className="relative w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 drop-shadow-2xl">
-            <Image
-              src="/APL.png"
-              alt="APL Season 8"
-              fill
-              priority
-              sizes="(max-width: 768px) 144px, 160px"
-              className="object-contain"
-            />
+          <div className="bg-white/95 rounded-2xl px-6 py-4 shadow-2xl border border-white/40">
+            <div className="relative w-56 h-20 sm:w-64 sm:h-24">
+              <Image
+                src="/RPL.png"
+                alt="RPL - Rifah Premiere League"
+                fill
+                priority
+                sizes="(max-width: 768px) 224px, 256px"
+                className="object-contain"
+              />
+            </div>
           </div>
         </div>
 
@@ -123,10 +125,10 @@ export default function LoginPage() {
             Welcome to
           </span>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-serif text-white tracking-tight leading-tight">
-            APL Auction
+            RPL Auction
           </h1>
           <div className="text-[#d8b04a] text-xl sm:text-2xl font-serif font-bold tracking-wide mt-1">
-            Season 8
+            Rifah Premiere League
           </div>
           <p className="text-[#c5d5cb]/85 text-xs sm:text-sm leading-relaxed max-w-65 mx-auto mt-4 font-light">
             Sign in to manage or participate in the auction.
@@ -167,25 +169,25 @@ export default function LoginPage() {
           {/* Header */}
           <div className="mb-6">
             <div className="flex items-center gap-2.5 mb-3.5 md:hidden">
-              <div className="relative w-9 h-9 shrink-0">
+              <div className="relative w-20 h-8 shrink-0">
                 <Image
-                  src="/APL.png"
-                  alt="APL Season 8"
+                  src="/RPL.png"
+                  alt="RPL"
                   fill
-                  sizes="36px"
+                  sizes="80px"
                   className="object-contain"
                 />
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold tracking-wider text-[#0d3a24] block leading-none">APL Season 8</span>
-                <span className="text-[11px] text-[#6b7280] block mt-0.5">Auction Portal</span>
+                <span className="text-[10px] uppercase font-bold tracking-wider text-[#0d3a24] block leading-none">RPL Auction</span>
+                <span className="text-[11px] text-[#6b7280] block mt-0.5">Rifah Premiere League</span>
               </div>
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold text-[#111827] tracking-tight">
               Sign In
             </h2>
             <p className="text-xs sm:text-sm text-[#6b7280] mt-1">
-              Access your APL account
+              Access your RPL account
             </p>
           </div>
 
@@ -232,7 +234,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  placeholder={roleTab === 'admin' ? 'admin@apl.com' : 'captain@apl.com'}
+                  placeholder={roleTab === 'admin' ? 'admin@rpl.com' : 'captain@rpl.com'}
                   className="w-full bg-transparent border-none text-sm text-[#111827] placeholder-[#9ca3af] focus:outline-none"
                   suppressHydrationWarning
                 />

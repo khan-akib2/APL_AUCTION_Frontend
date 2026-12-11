@@ -38,11 +38,11 @@ export default function ResultsPage() {
       <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#e8e2d5] shadow-xs">
         <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="relative w-7 h-7 rounded-lg overflow-hidden shrink-0">
-              <Image src="/APL.png" alt="APL" fill className="object-contain" priority />
+            <div className="relative w-20 h-8 shrink-0">
+              <Image src="/RPL.png" alt="RPL" fill className="object-contain" priority />
             </div>
             <div>
-              <span className="text-[#0d3a24] font-black text-sm uppercase tracking-wide block leading-none">APL Auction</span>
+              <span className="text-[#0d3a24] font-black text-sm uppercase tracking-wide block leading-none">RPL Auction</span>
               <span className="text-[#c59b27] text-[9px] uppercase font-bold tracking-wider">Results & Standings</span>
             </div>
           </Link>
@@ -77,10 +77,11 @@ export default function ResultsPage() {
         ) : (
           <div className="space-y-4">
             {teams.map((team, idx) => {
-              const maxBudget = (team.budget || 0) + (team.pointsSpent || 0) || 1000;
+              const maxBudget = team.initialBudget || ((team.budget || 0) + (team.pointsSpent || 0)) || 1000;
+              const maxPlayers = team.teamSize || 7;
               const pct = Math.min(100, Math.round(((team.pointsSpent || 0) / maxBudget) * 100));
               const isOpen = expanded === team._id;
-              const emptySlots = Math.max(0, 7 - (team.players?.length || 0));
+              const emptySlots = Math.max(0, maxPlayers - (team.players?.length || 0));
 
               return (
                 <div
@@ -102,8 +103,14 @@ export default function ResultsPage() {
                       </span>
                       <div className="min-w-0">
                         <p className="text-[#111827] font-bold text-base truncate">{team.name}</p>
-                        <div className="flex items-center gap-3 mt-0.5">
-                          <span className="text-[#6b7280] text-xs">{team.players?.length || 0}/7 players signed</span>
+                        <div className="flex items-center gap-2.5 flex-wrap mt-0.5">
+                          <span className="text-[#0d3a24] text-xs font-semibold">
+                            Captain: {team.captainId?.name || 'TBA'}
+                          </span>
+                          <span className="text-[#9ca3af] text-xs">·</span>
+                          <span className="text-[#6b7280] text-xs">
+                            {team.captainId ? `Captain + ${team.players?.length || 0}/${maxPlayers} players` : `${team.players?.length || 0}/${maxPlayers} players signed`}
+                          </span>
                           <span className="text-[#9ca3af] text-xs">·</span>
                           <span className="text-[#0d3a24] text-xs font-semibold">{team.pointsSpent || 0} pts spent</span>
                         </div>
@@ -138,9 +145,27 @@ export default function ResultsPage() {
                   {isOpen && (
                     <div className="border-t border-[#f4efe6] bg-[#faf8f5] px-6 py-5">
                       <p className="text-[#6b7280] text-xs uppercase tracking-wider font-bold mb-3">
-                        Acquired Squad · {team.players?.length || 0}/7
+                        {team.captainId
+                          ? `Team Squad · Captain + ${team.players?.length || 0}/${maxPlayers} Players`
+                          : `Acquired Squad · ${team.players?.length || 0}/${maxPlayers}`}
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {team.captainId && (
+                          <div className="flex items-center gap-3 bg-white border border-[#0d3a24]/30 rounded-2xl px-3.5 py-2.5 shadow-xs">
+                            <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-[#faf8f5] border border-[#c59b27] shrink-0">
+                              <ResultPhoto src={team.captainId.playerId?.photo} alt={team.captainId.name} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[#111827] text-xs font-bold truncate">{team.captainId.name}</p>
+                              <div className="flex gap-1 mt-0.5">
+                                {displaySkills(team.captainId.playerId?.skills || []).slice(0, 2).map(s => <SkillBadge key={s} skill={s} />)}
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-black uppercase bg-[#0d3a24] text-[#c59b27] px-2.5 py-1 rounded-full shrink-0">
+                              Captain
+                            </span>
+                          </div>
+                        )}
                         {team.players?.map(p => (
                           <div
                             key={p._id}

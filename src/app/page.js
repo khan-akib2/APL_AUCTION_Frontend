@@ -36,12 +36,12 @@ function Navbar({ scrolled }) {
       <div className="max-w-7xl mx-auto px-5 lg:px-10 h-16 flex items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <div className="relative w-8 h-8 rounded-lg overflow-hidden shrink-0">
-            <Image src="/APL.png" alt="APL" fill className="object-contain" priority />
+          <div className="relative w-20 h-8 shrink-0">
+            <Image src="/RPL.png" alt="RPL" fill className="object-contain" priority />
           </div>
           <div>
-            <span className="text-[#0d3a24] font-black text-sm uppercase tracking-wider block leading-none">APL Auction</span>
-            <span className="text-[#c59b27] text-[10px] uppercase font-bold tracking-wider">Season 8</span>
+            <span className="text-[#0d3a24] font-black text-sm uppercase tracking-wider block leading-none">RPL Auction</span>
+            <span className="text-[#c59b27] text-[10px] uppercase font-bold tracking-wider">Rifah</span>
           </div>
         </Link>
 
@@ -145,7 +145,7 @@ function HeroSection() {
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
           </span>
           <span className="text-[#0d3a24] text-[10px] sm:text-xs font-bold uppercase tracking-widest">
-            Season 8 · APL Sports Auction Portal
+            Season 8 · RPL Sports Auction Portal
           </span>
         </div>
 
@@ -275,7 +275,7 @@ function LiveAuctionCard() {
               ) : (
                 <div className="w-full text-center py-10">
                   <div className="w-14 h-14 rounded-full bg-[#f4efe6] border border-[#e8e2d5] text-[#0d3a24] mx-auto mb-4 flex items-center justify-center font-bold text-xl">
-                    APL
+                    RPL
                   </div>
                   <p className="text-[#111827] text-lg font-bold mb-1">Floor is Currently on Standby</p>
                   <p className="text-[#6b7280] text-sm mb-6">The next player nomination will appear here automatically.</p>
@@ -437,7 +437,7 @@ function CTASection() {
       <div className="max-w-4xl mx-auto">
         <div className="relative rounded-3xl overflow-hidden bg-[#0d3a24] text-white p-8 sm:p-14 text-center shadow-xl">
           <div className="relative z-10">
-            <p className="text-[#c59b27] text-xs uppercase tracking-[0.2em] font-bold mb-3">APL Season 8</p>
+            <p className="text-[#c59b27] text-xs uppercase tracking-[0.2em] font-bold mb-3">RPL Season 8</p>
             <h2 className="text-3xl sm:text-4xl font-bold font-serif mb-4 leading-tight">
               Ready to Step Into the Auction Room?
             </h2>
@@ -471,12 +471,12 @@ function Footer() {
       <div className="max-w-6xl mx-auto">
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-between mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="relative w-7 h-7 rounded-lg overflow-hidden shrink-0">
-              <Image src="/APL.png" alt="APL" fill className="object-contain" />
+            <div className="relative w-20 h-8 shrink-0">
+              <Image src="/RPL.png" alt="RPL" fill className="object-contain" />
             </div>
             <div>
-              <span className="text-[#0d3a24] font-bold text-sm uppercase tracking-wide block leading-none">APL Auction</span>
-              <span className="text-[#6b7280] text-[10px] uppercase tracking-wider">Alliance Premiere League</span>
+              <span className="text-[#0d3a24] font-bold text-sm uppercase tracking-wide block leading-none">RPL Auction</span>
+              <span className="text-[#6b7280] text-[10px] uppercase tracking-wider">Rifah Premiere League</span>
             </div>
           </div>
           <div className="flex items-center gap-5 flex-wrap justify-center text-xs font-semibold text-[#4b5563]">
@@ -489,7 +489,7 @@ function Footer() {
           </div>
         </div>
         <div className="border-t border-[#e8e2d5] pt-4 text-center">
-          <p className="text-[#9ca3af] text-xs">© 2026 APL Sports Auction Platform. All rights reserved.</p>
+          <p className="text-[#9ca3af] text-xs">© 2026 RPL Sports Auction Platform. All rights reserved.</p>
         </div>
       </div>
     </footer>

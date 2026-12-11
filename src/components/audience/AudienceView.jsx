@@ -97,7 +97,8 @@ function PositionPill({ skill, isFootball }) {
 
 function TeamCard({ team, idx }) {
   const [expanded, setExpanded] = useState(false);
-  const pct = Math.round(((team.pointsSpent || 0) / 1000) * 100);
+  const maxBudget = team.initialBudget || ((team.budget || 0) + (team.pointsSpent || 0)) || 1000;
+  const pct = Math.round(((team.pointsSpent || 0) / maxBudget) * 100);
   const squad = (team.players || []).filter(p => {
     if (!p) return false;
     if (p.soldTo) {
@@ -124,7 +125,12 @@ function TeamCard({ team, idx }) {
             )}
             <div className="min-w-0">
               <p className="text-[#111827] font-bold text-sm truncate">{team.name}</p>
-              <p className="text-[#6b7280] text-xs">{squad.length}/{team.teamSize || 7} players</p>
+              <p className="text-[#0d3a24] text-[11px] font-semibold truncate">
+                {team.captainId?.name ? `Captain: ${team.captainId.name}` : 'No captain'}
+              </p>
+              <p className="text-[#6b7280] text-xs">
+                {team.captainId ? `Captain + ${squad.length}/${team.teamSize || 7} players` : `${squad.length}/${team.teamSize || 7} players`}
+              </p>
             </div>
           </div>
           <div className="flex flex-col items-end gap-0.5 shrink-0">
@@ -146,11 +152,20 @@ function TeamCard({ team, idx }) {
       {/* Players list — animated expand */}
       <div
         className="overflow-hidden transition-all duration-300 ease-in-out"
-        style={{ maxHeight: expanded ? '320px' : '0px' }}
+        style={{ maxHeight: expanded ? '360px' : '0px' }}
       >
-        <div className="border-t border-[#e8e2d5] bg-[#faf8f5] p-3 space-y-1.5 max-h-52 overflow-y-auto">
+        <div className="border-t border-[#e8e2d5] bg-[#faf8f5] p-3 space-y-1.5 max-h-60 overflow-y-auto">
+          {team.captainId && (
+            <div className="flex items-center justify-between rounded-xl px-3 py-2 bg-white border border-[#0d3a24]/30 gap-2 shadow-sm">
+              <div className="min-w-0">
+                <p className="text-[#111827] text-xs font-bold truncate">{team.captainId.name}</p>
+                <p className="text-[#6b7280] text-[10px]">{team.captainId.playerId?.skills?.[0] || 'Team Captain'}</p>
+              </div>
+              <span className="text-[9px] font-black uppercase bg-[#0d3a24] text-[#c59b27] px-2 py-0.5 rounded-full shrink-0">Captain</span>
+            </div>
+          )}
           {!squad.length ? (
-            <p className="text-[#9ca3af] text-xs text-center py-3">No players yet</p>
+            <p className="text-[#9ca3af] text-xs text-center py-3">No auction players yet</p>
           ) : squad.map(p => (
             <div key={p._id} className="flex items-center justify-between rounded-xl px-3 py-2 bg-white border border-[#e8e2d5] gap-2 shadow-sm">
               <div className="min-w-0">
@@ -420,10 +435,10 @@ export default function AudienceView({ initialSport = 'cricket' }) {
       <header className="bg-white border-b border-[#e8e2d5] px-4 lg:px-8 h-14 lg:h-16 flex items-center justify-between shrink-0 z-20 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2.5">
-            <Logo size="sm" className="rounded-xl w-8 h-8" />
+            <Logo size="sm" className="w-18 h-8 shrink-0" />
             <div className="flex flex-col">
               <span className="font-serif font-bold text-sm tracking-wide text-[#0d3a24]">
-                {isFootball ? 'APL Football' : 'APL Cricket'}
+                {isFootball ? 'RPL Football' : 'RPL Cricket'}
               </span>
               <span className="text-[10px] uppercase tracking-wider text-[#6b7280] font-semibold">Live Broadcast</span>
             </div>

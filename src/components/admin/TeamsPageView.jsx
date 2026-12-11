@@ -12,7 +12,7 @@ import { displaySkills } from '@/lib/skills';
 
 const emptyForm = { name: '', captainId: '', budget: 1000, teamSize: 7, logo: '' };
 
-function CaptainSelect({ captains, value, onChange }) {
+function CaptainSelect({ captains, value, onChange, currentTeamId = null }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const selected = captains.find(c => c._id === value);
@@ -31,7 +31,7 @@ function CaptainSelect({ captains, value, onChange }) {
         className="w-full bg-white border border-[#e8e2d5] rounded-xl px-3.5 py-2.5 text-sm text-left flex items-center justify-between focus:outline-none focus:border-[#0d3a24] transition-colors hover:border-gray-300 shadow-sm"
       >
         <span className={selected ? 'text-[#111827] font-medium' : 'text-[#9ca3af]'}>
-          {selected ? selected.name : '— No captain assigned —'}
+          {selected ? `${selected.name} (${selected.email})` : '— No captain assigned —'}
         </span>
         <svg className={`w-4 h-4 text-[#6b7280] transition-transform ${open ? 'rotate-180' : ''}`} viewBox="0 0 16 16" fill="none">
           <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -50,20 +50,38 @@ function CaptainSelect({ captains, value, onChange }) {
             </button>
             {captains.length === 0 && (
               <div className="px-4 py-3 text-xs text-[#9ca3af] text-center">
-                No captains registered for this sport yet.
+                No captains created yet. Make a player a captain first.
               </div>
             )}
-            {captains.map(c => (
-              <button
-                key={c._id}
-                type="button"
-                onClick={() => { onChange(c._id); setOpen(false); }}
-                className={`w-full text-left px-4 py-2.5 text-sm transition-colors hover:bg-[#faf8f5] ${value === c._id ? 'text-[#0d3a24] font-bold bg-[#0d3a24]/5' : 'text-[#111827]'}`}
-              >
-                <div className="font-semibold">{c.name}</div>
-                <div className="text-[#6b7280] text-xs mt-0.5">{c.email}</div>
-              </button>
-            ))}
+            {captains.map(c => {
+              const assignedTeamId = typeof c.teamId === 'object' ? c.teamId?._id : c.teamId;
+              const isAssignedElsewhere = Boolean(assignedTeamId && String(assignedTeamId) !== String(currentTeamId || ''));
+              return (
+                <button
+                  key={c._id}
+                  type="button"
+                  disabled={isAssignedElsewhere}
+                  onClick={() => { if (!isAssignedElsewhere) { onChange(c._id); setOpen(false); } }}
+                  className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${
+                    isAssignedElsewhere
+                      ? 'opacity-45 cursor-not-allowed bg-stone-50 text-[#9ca3af]'
+                      : value === c._id
+                      ? 'text-[#0d3a24] font-bold bg-[#0d3a24]/5 hover:bg-[#faf8f5]'
+                      : 'text-[#111827] hover:bg-[#faf8f5]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold truncate">{c.name}</span>
+                    {isAssignedElsewhere && (
+                      <span className="text-[10px] font-bold bg-stone-200 text-stone-600 px-1.5 py-0.5 rounded shrink-0">
+                        {c.teamId?.name || 'Assigned'}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[#6b7280] text-xs mt-0.5">{c.email}</div>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -163,9 +181,13 @@ export default function TeamsPageView({ sport = 'cricket' }) {
   const [playerSearchQuery, setPlayerSearchQuery] = useState('');
   const [submittingAddPlayer, setSubmittingAddPlayer] = useState(false);
 
-  // Quick-create captain modal state
+  // Quick-create captain from existing player modal state
   const [showCaptainModal, setShowCaptainModal] = useState(false);
-  const [newCapName, setNewCapName] = useState('');
+  const [showManageCaptainsModal, setShowManageCaptainsModal] = useState(false);
+  const [eligiblePlayers, setEligiblePlayers] = useState([]);
+  const [loadingEligible, setLoadingEligible] = useState(false);
+  const [capPlayerSearch, setCapPlayerSearch] = useState('');
+  const [selectedCapPlayerId, setSelectedCapPlayerId] = useState('');
   const [newCapEmail, setNewCapEmail] = useState('');
   const [newCapPass, setNewCapPass] = useState('');
   const [creatingCap, setCreatingCap] = useState(false);
@@ -240,18 +262,42 @@ export default function TeamsPageView({ sport = 'cricket' }) {
     load();
   };
 
+  const openMakeCaptainModal = async () => {
+    setSelectedCapPlayerId('');
+    setCapPlayerSearch('');
+    setNewCapEmail('');
+    setNewCapPass('');
+    setShowCaptainModal(true);
+    setLoadingEligible(true);
+    try {
+      const res = await request(`/api/players?sport=${sport}&pageSize=500`);
+      if (res?.players) {
+        const eligible = res.players.filter(
+          p => !p.isCaptain && p.status !== 'captain' && p.status !== 'sold' && !p.soldTo
+        );
+        setEligiblePlayers(eligible);
+      }
+    } catch {
+      toast('Failed to load players', 'error');
+    } finally {
+      setLoadingEligible(false);
+    }
+  };
+
   const handleCreateCaptain = async () => {
-    if (!newCapName.trim() || !newCapEmail.trim() || !newCapPass.trim()) {
-      return toast('Name, email, and password required', 'warning');
+    if (!selectedCapPlayerId) {
+      return toast('Please select an existing player first', 'warning');
+    }
+    if (!newCapEmail.trim() || !newCapPass.trim()) {
+      return toast('Email and password are required', 'warning');
     }
     setCreatingCap(true);
     const res = await request('/api/users', {
       method: 'POST',
       body: JSON.stringify({
-        name: newCapName.trim(),
+        playerId: selectedCapPlayerId,
         email: newCapEmail.trim(),
         password: newCapPass.trim(),
-        role: 'captain',
         sport,
       }),
     });
@@ -261,14 +307,37 @@ export default function TeamsPageView({ sport = 'cricket' }) {
       return;
     }
     if (res?.user) {
-      toast(`${sportLabel} Captain created & login details sent!`, 'success');
+      toast(`${res.user.name} promoted to ${sportLabel} Captain!`, 'success');
       setCaptains(prev => [...prev, res.user]);
-      setForm(f => ({ ...f, captainId: res.user._id }));
+      if (showForm) {
+        setForm(f => ({ ...f, captainId: res.user._id }));
+      }
       setShowCaptainModal(false);
-      setNewCapName('');
+      setSelectedCapPlayerId('');
       setNewCapEmail('');
       setNewCapPass('');
+      load();
     }
+  };
+
+  const handleDeleteCaptain = (cap) => {
+    setConfirmModal({
+      title: `Remove Captain ${cap.name}?`,
+      message: `Remove ${cap.name} as captain? They will be unlinked from their team (if any) and returned to the available players pool.`,
+      confirmText: 'Remove Captain',
+      danger: true,
+      onConfirm: async () => {
+        setConfirmModal(null);
+        const res = await request(`/api/users/${cap._id}`, { method: 'DELETE' });
+        if (res?.error) {
+          toast(res.error, 'error');
+        } else {
+          toast(`${cap.name} removed as captain and restored to players pool`, 'success');
+          if (form.captainId === cap._id) setForm(f => ({ ...f, captainId: '' }));
+          load();
+        }
+      },
+    });
   };
 
   const handleResetAll = () => {
@@ -369,7 +438,9 @@ export default function TeamsPageView({ sport = 'cricket' }) {
     try {
       const res = await request(`/api/players?sport=${sport}&pageSize=500`);
       if (res?.players) {
-        const unassigned = res.players.filter(p => !p.soldTo && p.status !== 'sold');
+        const unassigned = res.players.filter(
+          p => !p.soldTo && p.status !== 'sold' && !p.isCaptain && p.status !== 'captain'
+        );
         setAvailablePlayers(unassigned);
       }
     } catch (err) {
@@ -476,6 +547,12 @@ export default function TeamsPageView({ sport = 'cricket' }) {
             <span>{resetting ? 'Resetting...' : 'Reset All Teams'}</span>
           </button>
           <button
+            onClick={() => setShowManageCaptainsModal(true)}
+            className="bg-white hover:bg-[#faf8f5] border border-[#e8e2d5] hover:border-[#0d3a24] text-[#0d3a24] text-xs font-semibold px-3.5 py-2 rounded-xl transition-all shadow-sm flex items-center gap-1.5"
+          >
+            <span>Captains ({captains.length})</span>
+          </button>
+          <button
             onClick={openAdd}
             className="text-xs font-bold px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 bg-[#0d3a24] hover:bg-[#154d32] text-white shadow-sm"
           >
@@ -545,7 +622,11 @@ export default function TeamsPageView({ sport = 'cricket' }) {
                                 )}
                               </div>
                               <p className="text-[#6b7280] text-xs truncate">
-                                {team.captainId?.name || <span className="text-[#9ca3af] italic">No captain</span>}
+                                {team.captainId?.name ? (
+                                  <span>Captain: <strong className="text-[#0d3a24]">{team.captainId.name}</strong></span>
+                                ) : (
+                                  <span className="text-[#9ca3af] italic">No captain</span>
+                                )}
                               </p>
                             </div>
                           </div>
@@ -558,7 +639,11 @@ export default function TeamsPageView({ sport = 'cricket' }) {
                         {/* Progress Bar */}
                         <div className="space-y-1.5 mb-3">
                           <div className="flex items-center justify-between text-[11px] text-[#6b7280]">
-                            <span>{count}/{maxPlayers} players</span>
+                            <span>
+                              {team.captainId
+                                ? `Captain + ${count}/${maxPlayers} players`
+                                : `${count}/${maxPlayers} players`}
+                            </span>
                             <span>{pct}% spent</span>
                           </div>
                           <div className="h-1.5 bg-[#f4efe6] rounded-full overflow-hidden">
@@ -597,7 +682,9 @@ export default function TeamsPageView({ sport = 'cricket' }) {
                             className="w-full text-xs py-1.5 rounded-lg font-semibold transition-colors flex items-center justify-center gap-1.5 bg-[#f4efe6] text-[#0d3a24] hover:bg-[#0d3a24] hover:text-white"
                           >
                             <span>Squad</span>
-                            <span className="text-[10px]">({count}/{maxPlayers})</span>
+                            <span className="text-[10px]">
+                              ({team.captainId ? `1 + ${count}/${maxPlayers}` : `${count}/${maxPlayers}`})
+                            </span>
                           </button>
                           <div className="grid grid-cols-3 gap-1">
                             <button
@@ -715,9 +802,11 @@ export default function TeamsPageView({ sport = 'cricket' }) {
               <div className="bg-[#faf8f5] border border-[#e8e2d5] rounded-2xl p-3 text-center">
                 <span className="text-[#6b7280] text-[10px] uppercase font-bold tracking-wider block">Squad Capacity</span>
                 <span className="text-xl sm:text-2xl font-black text-[#111827] tabular-nums block">
-                  {detailSquad.length} / {detailTeam.teamSize || 7}
+                  {detailTeam.captainId ? `${1 + detailSquad.length} / ${1 + (detailTeam.teamSize || 7)}` : `${detailSquad.length} / ${detailTeam.teamSize || 7}`}
                 </span>
-                <span className="text-[#9ca3af] text-[10px]">players signed</span>
+                <span className="text-[#9ca3af] text-[10px]">
+                  {detailTeam.captainId ? `1 Captain + ${detailSquad.length}/${detailTeam.teamSize || 7} players` : 'players signed'}
+                </span>
               </div>
             </div>
 
@@ -725,7 +814,9 @@ export default function TeamsPageView({ sport = 'cricket' }) {
             <div className="flex-1 overflow-y-auto pr-1 min-h-[160px]">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-xs uppercase font-bold tracking-wider text-[#6b7280]">
-                  Signed Squad Members ({detailSquad.length} / {detailTeam.teamSize || 7})
+                  {detailTeam.captainId
+                    ? `Team Roster (Captain + ${detailSquad.length} / ${detailTeam.teamSize || 7} Players)`
+                    : `Signed Squad Members (${detailSquad.length} / ${detailTeam.teamSize || 7})`}
                 </h3>
                 {detailSquad.length < (detailTeam.teamSize || 7) ? (
                   <button
@@ -742,6 +833,40 @@ export default function TeamsPageView({ sport = 'cricket' }) {
                   </span>
                 )}
               </div>
+
+              {/* Captain First in Roster */}
+              {detailTeam.captainId && (
+                <div className="mb-2.5 flex items-center justify-between bg-[#f4efe6]/80 border border-[#0d3a24]/25 rounded-2xl px-3.5 py-2.5 shadow-xs">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {detailTeam.captainId.playerId?.photo ? (
+                      <div className="relative w-10 h-10 rounded-xl overflow-hidden border-2 border-[#c59b27] bg-white shrink-0">
+                        <Image src={detailTeam.captainId.playerId.photo} alt={detailTeam.captainId.name} fill unoptimized className="object-cover" />
+                      </div>
+                    ) : (
+                      <div className="w-10 h-10 rounded-xl border-2 border-[#c59b27] bg-[#0d3a24] flex items-center justify-center shrink-0 text-xs font-black text-[#c59b27]">
+                        {detailTeam.captainId.name?.[0] || 'C'}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h4 className="text-sm font-bold text-[#111827] truncate">{detailTeam.captainId.name}</h4>
+                        <span className="text-[9px] font-black uppercase tracking-wider bg-[#0d3a24] text-[#c59b27] px-2 py-0.5 rounded-full">
+                          Captain
+                        </span>
+                      </div>
+                      <div className="flex gap-1 mt-0.5">
+                        {displaySkills(detailTeam.captainId.playerId?.skills || []).slice(0, 2).map(s => (
+                          <SkillBadge key={s} skill={s} />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="text-xs font-black text-[#0d3a24] block">Leader</span>
+                    <span className="text-[10px] text-[#6b7280] block">{detailTeam.captainId.email}</span>
+                  </div>
+                </div>
+              )}
 
               {detailSquad.length === 0 ? (
                 <div className="text-center py-10 bg-[#faf8f5] rounded-2xl border border-dashed border-[#e8e2d5] p-6">
@@ -1122,18 +1247,19 @@ export default function TeamsPageView({ sport = 'cricket' }) {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-semibold text-[#4b5563] block">Assign Captain</label>
+                  <label className="text-xs font-semibold text-[#4b5563] block">Assign Captain (from Players)</label>
                   <button
                     type="button"
-                    onClick={() => setShowCaptainModal(true)}
+                    onClick={openMakeCaptainModal}
                     className="text-xs text-[#0d3a24] hover:underline flex items-center gap-1 font-bold"
                   >
-                    + New {sportLabel} Captain
+                    + Make Player Captain
                   </button>
                 </div>
                 <CaptainSelect
                   captains={captains}
                   value={form.captainId}
+                  currentTeamId={editId}
                   onChange={val => setForm(f => ({ ...f, captainId: val }))}
                 />
               </div>
@@ -1154,7 +1280,7 @@ export default function TeamsPageView({ sport = 'cricket' }) {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-[#4b5563] mb-1.5 block">Team Size *</label>
+                  <label className="text-xs font-semibold text-[#4b5563] mb-1.5 block">Players Count (+ Captain) *</label>
                   <input
                     type="number"
                     min="1"
@@ -1169,7 +1295,21 @@ export default function TeamsPageView({ sport = 'cricket' }) {
                   />
                 </div>
               </div>
-              <p className="text-[#6b7280] text-xs">Maximum squad capacity and starting points purse for this team.</p>
+              <div className="bg-[#faf8f5] border border-[#e8e2d5] rounded-xl px-3.5 py-2 text-xs text-[#4b5563]">
+                {(() => {
+                  const selCap = captains.find(c => c._id === form.captainId);
+                  const numPlayers = Number(form.teamSize) || 0;
+                  return selCap ? (
+                    <span>
+                      Squad: <strong className="text-[#0d3a24]">1 Captain ({selCap.name})</strong> + <strong>{numPlayers} Players</strong> = <strong className="text-[#111827]">{1 + numPlayers} Total</strong>
+                    </span>
+                  ) : (
+                    <span>
+                      Assign a captain above to build a squad of <strong className="text-[#111827]">1 Captain + {numPlayers} Players</strong>.
+                    </span>
+                  );
+                })()}
+              </div>
             </div>
 
             <div className="flex gap-3 mt-6 pt-2">
@@ -1205,61 +1345,203 @@ export default function TeamsPageView({ sport = 'cricket' }) {
         </div>
       )}
 
-      {/* Quick Add Captain Modal */}
-      {showCaptainModal && (
-        <div className="fixed inset-0 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 w-full max-w-sm shadow-2xl border border-gray-100">
-            <h3 className="text-lg font-bold font-serif text-[#111827] mb-1 flex items-center gap-2">
-              {isFootball ? <FootballIcon className="w-5 h-5 text-[#0d3a24]" /> : <CricketIcon className="w-5 h-5 text-[#c59b27]" />}
-              <span>Create {sportLabel} Captain</span>
-            </h3>
-            <p className="text-[#6b7280] text-xs mb-4">Add a dedicated login for this team&apos;s captain.</p>
-            <div className="space-y-3.5">
-              <div>
-                <label className="text-xs font-semibold text-[#4b5563] block mb-1">Captain Name</label>
-                <input
-                  value={newCapName}
-                  onChange={e => setNewCapName(e.target.value)}
-                  placeholder="e.g. Captain Sharma"
-                  className="w-full bg-white border border-[#e8e2d5] rounded-xl px-3.5 py-2 text-sm text-[#111827] focus:outline-none focus:border-[#0d3a24] shadow-sm"
-                />
+      {/* Make Player a Captain Modal */}
+      {showCaptainModal && (() => {
+        const filteredEligible = eligiblePlayers.filter(p => {
+          if (!capPlayerSearch.trim()) return true;
+          const q = capPlayerSearch.toLowerCase();
+          return (p.name || '').toLowerCase().includes(q) || (p.skills || []).some(s => s.toLowerCase().includes(q));
+        });
+        const selectedPlayer = eligiblePlayers.find(p => p._id === selectedCapPlayerId);
+        return (
+          <div className="fixed inset-0 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+            <div className="bg-white rounded-3xl p-6 sm:p-7 w-full max-w-md shadow-2xl border border-gray-100 flex flex-col max-h-[90vh]">
+              <h3 className="text-lg font-bold font-serif text-[#111827] mb-1 flex items-center gap-2">
+                {isFootball ? <FootballIcon className="w-5 h-5 text-[#0d3a24]" /> : <CricketIcon className="w-5 h-5 text-[#c59b27]" />}
+                <span>Make Player a {sportLabel} Captain</span>
+              </h3>
+              <p className="text-[#6b7280] text-xs mb-4">
+                Select an existing {sportLabel.toLowerCase()} player first, then set their captain login credentials.
+              </p>
+
+              <div className="space-y-3.5 flex-1 min-h-0 flex flex-col">
+                <div>
+                  <label className="text-xs font-semibold text-[#4b5563] block mb-1">1. Select Player *</label>
+                  <input
+                    type="text"
+                    value={capPlayerSearch}
+                    onChange={e => setCapPlayerSearch(e.target.value)}
+                    placeholder="Search players by name or skill..."
+                    className="w-full bg-[#faf8f5] border border-[#e8e2d5] rounded-xl px-3.5 py-2 text-xs text-[#111827] focus:outline-none focus:border-[#0d3a24] mb-2"
+                  />
+                  <div className="border border-[#e8e2d5] rounded-2xl p-2 bg-[#faf8f5]/60 max-h-40 overflow-y-auto space-y-1">
+                    {loadingEligible ? (
+                      <div className="flex items-center justify-center py-6"><Spinner size="sm" /></div>
+                    ) : filteredEligible.length === 0 ? (
+                      <div className="text-center py-6 text-xs text-[#9ca3af] px-3">
+                        {eligiblePlayers.length === 0
+                          ? `No available ${sportLabel.toLowerCase()} players found. Please add players in the Players section first.`
+                          : 'No players match your search.'}
+                      </div>
+                    ) : (
+                      filteredEligible.map(p => {
+                        const isSel = selectedCapPlayerId === p._id;
+                        return (
+                          <button
+                            key={p._id}
+                            type="button"
+                            onClick={() => setSelectedCapPlayerId(p._id)}
+                            className={`w-full flex items-center justify-between p-2 rounded-xl border text-left transition-all ${
+                              isSel
+                                ? 'bg-[#0d3a24]/10 border-[#0d3a24] ring-1 ring-[#0d3a24]'
+                                : 'bg-white border-[#e8e2d5] hover:border-[#0d3a24]/40'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {p.photo ? (
+                                <div className="relative w-8 h-8 rounded-lg overflow-hidden border border-[#e8e2d5] shrink-0">
+                                  <Image src={p.photo} alt={p.name} fill unoptimized className="object-cover" />
+                                </div>
+                              ) : (
+                                <div className="w-8 h-8 rounded-lg border border-[#e8e2d5] bg-[#faf8f5] flex items-center justify-center shrink-0 text-xs font-bold text-[#0d3a24]">
+                                  {p.name?.[0] || 'P'}
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-[#111827] truncate">{p.name}</div>
+                                <div className="text-[10px] text-[#6b7280] truncate">{(p.skills || []).join(', ') || p.gender}</div>
+                              </div>
+                            </div>
+                            <span className={`text-[10px] font-bold shrink-0 ml-2 ${isSel ? 'text-[#0d3a24]' : 'text-[#9ca3af]'}`}>
+                              {isSel ? 'Selected ✓' : 'Select'}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                  {selectedPlayer && (
+                    <p className="text-[11px] text-[#0d3a24] font-semibold mt-1.5">
+                      Selected Player: <strong>{selectedPlayer.name}</strong>
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-[#4b5563] block mb-1">2. Email Address (Gmail) *</label>
+                  <input
+                    type="email"
+                    value={newCapEmail}
+                    onChange={e => setNewCapEmail(e.target.value)}
+                    placeholder="captain@example.com"
+                    className="w-full bg-white border border-[#e8e2d5] rounded-xl px-3.5 py-2 text-sm text-[#111827] focus:outline-none focus:border-[#0d3a24] shadow-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#4b5563] block mb-1">3. Password *</label>
+                  <input
+                    type="password"
+                    value={newCapPass}
+                    onChange={e => setNewCapPass(e.target.value)}
+                    placeholder="••••••••••••"
+                    className="w-full bg-white border border-[#e8e2d5] rounded-xl px-3.5 py-2 text-sm text-[#111827] focus:outline-none focus:border-[#0d3a24] shadow-sm"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="text-xs font-semibold text-[#4b5563] block mb-1">Email Address (Gmail)</label>
-                <input
-                  type="email"
-                  value={newCapEmail}
-                  onChange={e => setNewCapEmail(e.target.value)}
-                  placeholder="captain@example.com"
-                  className="w-full bg-white border border-[#e8e2d5] rounded-xl px-3.5 py-2 text-sm text-[#111827] focus:outline-none focus:border-[#0d3a24] shadow-sm"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-[#4b5563] block mb-1">Password</label>
-                <input
-                  type="password"
-                  value={newCapPass}
-                  onChange={e => setNewCapPass(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full bg-white border border-[#e8e2d5] rounded-xl px-3.5 py-2 text-sm text-[#111827] focus:outline-none focus:border-[#0d3a24] shadow-sm"
-                />
+
+              <div className="flex gap-3 mt-5 pt-3 border-t border-[#e8e2d5]">
+                <button
+                  type="button"
+                  onClick={() => setShowCaptainModal(false)}
+                  className="flex-1 bg-[#f3f4f6] text-[#374151] font-semibold py-2.5 rounded-xl text-sm hover:bg-[#e5e7eb] transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCreateCaptain}
+                  disabled={creatingCap || !selectedCapPlayerId}
+                  className="flex-1 bg-[#0d3a24] hover:bg-[#154d32] text-white font-semibold py-2.5 rounded-xl text-sm shadow-md transition-all disabled:opacity-40 flex items-center justify-center gap-2"
+                >
+                  {creatingCap ? <Spinner size="sm" /> : 'Make Captain'}
+                </button>
               </div>
             </div>
-            <div className="flex gap-3 mt-6">
+          </div>
+        );
+      })()}
+
+      {/* Manage Captains Modal */}
+      {showManageCaptainsModal && (
+        <div className="fixed inset-0 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-3xl p-6 sm:p-7 w-full max-w-lg shadow-2xl border border-gray-100 flex flex-col max-h-[88vh]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#e8e2d5]">
+              <div>
+                <h3 className="text-lg font-bold font-serif text-[#111827]">{sportLabel} Captains ({captains.length})</h3>
+                <p className="text-xs text-[#6b7280]">Captains are promoted from existing {sportLabel.toLowerCase()} players.</p>
+              </div>
               <button
                 type="button"
-                onClick={() => setShowCaptainModal(false)}
-                className="flex-1 bg-[#f3f4f6] text-[#374151] font-semibold py-2.5 rounded-xl text-sm hover:bg-[#e5e7eb] transition-colors"
+                onClick={openMakeCaptainModal}
+                className="bg-[#0d3a24] hover:bg-[#154d32] text-white text-xs font-bold px-3 py-1.5 rounded-xl transition-all"
               >
-                Cancel
+                + Make Captain
               </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto py-3 space-y-2 min-h-[140px]">
+              {captains.length === 0 ? (
+                <div className="text-center py-10 text-xs text-[#9ca3af]">
+                  No {sportLabel.toLowerCase()} captains yet. Click &ldquo;+ Make Captain&rdquo; to promote a player.
+                </div>
+              ) : (
+                captains.map(cap => (
+                  <div key={cap._id} className="flex items-center justify-between bg-[#faf8f5] border border-[#e8e2d5] rounded-2xl px-3.5 py-2.5 gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {cap.playerId?.photo ? (
+                        <div className="relative w-10 h-10 rounded-xl overflow-hidden border border-[#c59b27] bg-white shrink-0">
+                          <Image src={cap.playerId.photo} alt={cap.name} fill unoptimized className="object-cover" />
+                        </div>
+                      ) : (
+                        <div className="w-10 h-10 rounded-xl border border-[#c59b27] bg-[#0d3a24] flex items-center justify-center shrink-0 text-xs font-bold text-[#c59b27]">
+                          {cap.name?.[0] || 'C'}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-sm font-bold text-[#111827] truncate">{cap.name}</span>
+                          {cap.teamId?.name ? (
+                            <span className="text-[10px] font-bold bg-[#0d3a24]/10 text-[#0d3a24] px-2 py-0.5 rounded-full">
+                              {cap.teamId.name}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-semibold bg-stone-200 text-stone-600 px-2 py-0.5 rounded-full">
+                              Unassigned
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#6b7280] truncate">{cap.email}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCaptain(cap)}
+                      className="text-xs text-red-600 hover:bg-red-50 border border-red-200 px-2.5 py-1.5 rounded-xl font-semibold shrink-0"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="pt-3 border-t border-[#e8e2d5] flex justify-end">
               <button
                 type="button"
-                onClick={handleCreateCaptain}
-                disabled={creatingCap}
-                className="flex-1 bg-[#0d3a24] hover:bg-[#154d32] text-white font-semibold py-2.5 rounded-xl text-sm shadow-md transition-all disabled:opacity-40 flex items-center justify-center gap-2"
+                onClick={() => setShowManageCaptainsModal(false)}
+                className="bg-stone-200 hover:bg-stone-300 text-[#111827] text-xs font-bold px-5 py-2 rounded-xl"
               >
-                {creatingCap ? <Spinner size="sm" /> : 'Create'}
+                Close
               </button>
             </div>
           </div>

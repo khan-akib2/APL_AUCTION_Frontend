@@ -32,9 +32,9 @@ export default function AdminSidebar() {
       {/* Mobile top bar */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-white border-b border-[#e8e2d5] flex items-center justify-between px-4 h-12 shadow-sm">
         <div className="flex items-center gap-2">
-          <Logo size="sm" className="rounded-xl" />
+          <Logo size="sm" className="w-16 h-7 shrink-0" />
           <span className="font-bold tracking-widest text-xs uppercase text-[#0d3a24]">
-            APL {isFootball ? 'Football' : 'Cricket'}
+            RPL {isFootball ? 'Football' : 'Cricket'}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -76,11 +76,11 @@ export default function AdminSidebar() {
       `}>
         {/* Logo Banner */}
         <div className="px-5 h-16 flex items-center justify-between border-b border-[#e8e2d5] shrink-0 bg-[#faf8f5]">
-          <div className="flex items-center gap-3">
-            <Logo size="sm" className="rounded-xl" />
-            <div>
-              <div className="font-serif font-bold text-sm tracking-wide text-[#0d3a24]">
-                APL Auction
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Logo size="sm" className="w-18 h-8 shrink-0" />
+            <div className="min-w-0">
+              <div className="font-serif font-bold text-sm tracking-wide text-[#0d3a24] truncate">
+                RPL Auction
               </div>
               <div className="text-[10px] tracking-wider uppercase font-semibold flex items-center gap-1.5 mt-0.5">
                 {isFootball ? (

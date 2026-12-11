@@ -19,7 +19,7 @@ function downloadPDF(teams, sportLabel) {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(18);
     doc.setFont('helvetica', 'bold');
-    doc.text(`APL ${sportLabel.toUpperCase()} AUCTION — FINAL SUMMARY`, W / 2, 12, { align: 'center' });
+    doc.text(`RPL ${sportLabel.toUpperCase()} AUCTION — FINAL SUMMARY`, W / 2, 12, { align: 'center' });
     doc.setFontSize(9);
     doc.setTextColor(...gold);
     doc.text(`Generated: ${new Date().toLocaleString()}`, W / 2, 20, { align: 'center' });
@@ -38,16 +38,20 @@ function downloadPDF(teams, sportLabel) {
       doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
       doc.text(
-        `Captain: ${team.captainId?.name || 'N/A'}   |   Budget left: ${team.budget} pts   |   Spent: ${team.pointsSpent} pts   |   Players: ${team.playerCount || 0}/${team.teamSize || 7}`,
+        `Captain: ${team.captainId?.name || 'N/A'}   |   Budget left: ${team.budget} pts   |   Spent: ${team.pointsSpent} pts   |   Squad: ${team.captainId ? `Captain + ${team.playerCount || 0}/${team.teamSize || 7}` : `${team.playerCount || 0}/${team.teamSize || 7}`}`,
         W - 14, y + 6.5, { align: 'right' }
       );
       y += 13;
 
-      const rows = (team.players || []).map((p, i) => [
-        i + 1, p.name, p.skills?.join(', ') || '—', `${p.soldPrice} pts`,
-      ]);
+      const rows = [];
+      if (team.captainId) {
+        rows.push(['C', `${team.captainId.name} (Captain)`, team.captainId.playerId?.skills?.join(', ') || '—', 'Captain']);
+      }
+      (team.players || []).forEach((p, i) => {
+        rows.push([i + 1, p.name, p.skills?.join(', ') || '—', `${p.soldPrice} pts`]);
+      });
       const maxSquad = team.teamSize || 7;
-      for (let i = rows.length; i < maxSquad; i++) rows.push([i + 1, '— Empty slot —', '', '']);
+      for (let i = (team.players || []).length; i < maxSquad; i++) rows.push([i + 1, '— Empty slot —', '', '']);
 
       autoTable(doc, {
         startY: y,
@@ -66,7 +70,7 @@ function downloadPDF(teams, sportLabel) {
       y = doc.lastAutoTable.finalY + 8;
     });
 
-    doc.save(`APL_${sportLabel}_Auction_Summary_${new Date().toISOString().slice(0, 10)}.pdf`);
+    doc.save(`RPL_${sportLabel}_Auction_Summary_${new Date().toISOString().slice(0, 10)}.pdf`);
   });
 }
 
@@ -131,11 +135,23 @@ export default function SummaryPageView({ sport = 'cricket' }) {
                   <div className="text-[#c59b27] font-black text-lg tabular-nums">
                     {team.budget} <span className="text-xs font-normal text-[#6b7280]">pts left</span>
                   </div>
-                  <div className="text-[#6b7280] text-xs mt-0.5">{team.pointsSpent} pts spent · {team.playerCount || 0}/{team.teamSize || 7}</div>
+                  <div className="text-[#6b7280] text-xs mt-0.5">
+                    {team.pointsSpent} pts spent · {team.captainId ? `Captain + ${team.playerCount || 0}/${team.teamSize || 7}` : `${team.playerCount || 0}/${team.teamSize || 7}`}
+                  </div>
                 </div>
               </div>
 
               <div className="divide-y divide-gray-100">
+                {team.captainId && (
+                  <div className="py-2.5 flex items-center justify-between text-xs bg-[#faf8f5] px-2 rounded-lg mb-1">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-[#0d3a24] font-mono w-4 font-black">C</span>
+                      <span className="text-[#111827] font-bold truncate">{team.captainId.name}</span>
+                      <span className="text-[#6b7280] text-[11px] truncate">{team.captainId.playerId?.skills?.join(', ') || ''}</span>
+                    </div>
+                    <span className="text-[10px] font-black uppercase bg-[#0d3a24] text-[#c59b27] px-2 py-0.5 rounded-full shrink-0">Captain</span>
+                  </div>
+                )}
                 {(team.players || []).length === 0 && (
                   <p className="text-[#9ca3af] text-xs text-center py-4">No players signed yet</p>
                 )}

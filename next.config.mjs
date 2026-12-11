@@ -13,6 +13,14 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: "https",
+        hostname: "api-rifah.auction.nexcorealliance.com",
+      },
+      {
+        protocol: "https",
+        hostname: "api-rifah.nexcorealliance.com",
+      },
+      {
+        protocol: "https",
         hostname: "apl-auction-backend.onrender.com",
       },
       {
@@ -71,7 +79,7 @@ const nextConfig = {
               "img-src 'self' data: blob: https: http:",
 
               // API requests + sockets
-              "connect-src 'self' https://api-apl.nexcoreinstitute.org wss://api-apl.nexcoreinstitute.org https://apl-auction-backend.onrender.com https://*.vercel.app http://localhost:4000 ws://localhost:4000 wss://apl-auction-backend.onrender.com https://vitals.vercel-insights.com",
+              "connect-src 'self' https://api-rifah.auction.nexcorealliance.com wss://api-rifah.auction.nexcorealliance.com https://api-rifah.nexcorealliance.com wss://api-rifah.nexcorealliance.com https://api-apl.nexcoreinstitute.org wss://api-apl.nexcoreinstitute.org https://apl-auction-backend.onrender.com https://*.vercel.app http://localhost:4000 ws://localhost:4000 http://localhost:5014 ws://localhost:5014 wss://apl-auction-backend.onrender.com https://vitals.vercel-insights.com",
               // Fonts
               "font-src 'self' data: https:",
 

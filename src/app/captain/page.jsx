@@ -73,8 +73,8 @@ export default function CaptainDashboard() {
   const [isLocked, setIsLocked] = useState(() => {
     if (typeof window !== "undefined") {
       return Boolean(
-        localStorage.getItem("apl_captain_locked") ||
-        sessionStorage.getItem("apl_captain_locked"),
+        localStorage.getItem("rpl_captain_locked") ||
+        sessionStorage.getItem("rpl_captain_locked"),
       );
     }
     return false;
@@ -82,8 +82,8 @@ export default function CaptainDashboard() {
   const [lockReason, setLockReason] = useState(() => {
     if (typeof window !== "undefined") {
       return (
-        localStorage.getItem("apl_captain_locked") ||
-        sessionStorage.getItem("apl_captain_locked") ||
+        localStorage.getItem("rpl_captain_locked") ||
+        sessionStorage.getItem("rpl_captain_locked") ||
         null
       );
     }
@@ -103,8 +103,8 @@ export default function CaptainDashboard() {
   useEffect(() => {
     lockoutTriggeredRef.current = isLocked;
     if (!isLocked && typeof window !== "undefined") {
-      sessionStorage.removeItem("apl_captain_locked");
-      localStorage.removeItem("apl_captain_locked");
+      sessionStorage.removeItem("rpl_captain_locked");
+      localStorage.removeItem("rpl_captain_locked");
     }
   }, [isLocked]);
 
@@ -123,8 +123,8 @@ export default function CaptainDashboard() {
       setLockReason(reason);
       if (typeof window !== "undefined") {
         try {
-          sessionStorage.setItem("apl_captain_locked", reason);
-          localStorage.setItem("apl_captain_locked", reason);
+          sessionStorage.setItem("rpl_captain_locked", reason);
+          localStorage.setItem("rpl_captain_locked", reason);
         } catch {
           /* silent */
         }
@@ -192,11 +192,11 @@ export default function CaptainDashboard() {
         setLockReason(myTeam.lockReason || "Anti-cheat violation");
         if (typeof window !== "undefined") {
           sessionStorage.setItem(
-            "apl_captain_locked",
+            "rpl_captain_locked",
             myTeam.lockReason || "Anti-cheat violation",
           );
           localStorage.setItem(
-            "apl_captain_locked",
+            "rpl_captain_locked",
             myTeam.lockReason || "Anti-cheat violation",
           );
         }
@@ -205,8 +205,8 @@ export default function CaptainDashboard() {
         setLockReason(null);
         lockoutTriggeredRef.current = false;
         if (typeof window !== "undefined") {
-          sessionStorage.removeItem("apl_captain_locked");
-          localStorage.removeItem("apl_captain_locked");
+          sessionStorage.removeItem("rpl_captain_locked");
+          localStorage.removeItem("rpl_captain_locked");
         }
       }
     }
@@ -592,11 +592,11 @@ export default function CaptainDashboard() {
         if (typeof window !== "undefined") {
           try {
             sessionStorage.setItem(
-              "apl_captain_locked",
+              "rpl_captain_locked",
               data.reason || "Anti-cheat violation",
             );
             localStorage.setItem(
-              "apl_captain_locked",
+              "rpl_captain_locked",
               data.reason || "Anti-cheat violation",
             );
           } catch {
@@ -616,8 +616,8 @@ export default function CaptainDashboard() {
       if (data?.teamId && myTeamId && data.teamId.toString() === myTeamId) {
         if (typeof window !== "undefined") {
           try {
-            sessionStorage.removeItem("apl_captain_locked");
-            localStorage.removeItem("apl_captain_locked");
+            sessionStorage.removeItem("rpl_captain_locked");
+            localStorage.removeItem("rpl_captain_locked");
           } catch {
             /* silent */
           }
@@ -1006,7 +1006,8 @@ export default function CaptainDashboard() {
     activeSession?.status !== "closed" &&
     !isTimeEnded &&
     !isTimerPaused;
-  const budgetPct = Math.round(((team?.pointsSpent || 0) / 1000) * 100);
+  const maxBudget = team?.initialBudget || ((team?.budget || 0) + (team?.pointsSpent || 0)) || 1000;
+  const budgetPct = Math.round(((team?.pointsSpent || 0) / maxBudget) * 100);
 
   const emptySlots = Math.max(0, maxSquad - mySquad.length);
   const minPtsNeeded = emptySlots * 20;
@@ -1032,11 +1033,11 @@ export default function CaptainDashboard() {
               />
             </div>
           ) : (
-            <Logo size="sm" className="shrink-0 rounded-xl w-8 h-8" />
+            <Logo size="sm" className="shrink-0 w-18 h-8" />
           )}
           <div>
             <span className="text-[10px] uppercase font-bold tracking-wider text-[#0d3a24] block leading-none">
-              APL {captainSport.toUpperCase()} CAPTAIN
+              RPL {captainSport.toUpperCase()} CAPTAIN
             </span>
             <span className="text-[#111827] font-bold text-sm truncate block mt-0.5">
               {team?.name}
@@ -1368,7 +1369,7 @@ export default function CaptainDashboard() {
             <div className="bg-white border border-[#e8e2d5] rounded-3xl p-5 flex-1 flex flex-col shadow-sm min-h-0">
               <div className="flex items-center justify-between mb-2 shrink-0">
                 <p className="text-[#111827] text-xs uppercase tracking-wider font-bold">
-                  My Squad · {mySquad.length}/{maxSquad}
+                  My Squad · {team?.captainId ? `Captain + ${mySquad.length}/${maxSquad}` : `${mySquad.length}/${maxSquad}`}
                 </p>
                 {highestPlayer && (
                   <span className="text-[10px] text-[#0d3a24] font-semibold bg-[#f4efe6] px-2 py-0.5 rounded-md border border-[#e8e2d5]">
@@ -1409,6 +1410,25 @@ export default function CaptainDashboard() {
               )}
 
               <div className="space-y-2 overflow-y-auto flex-1 min-h-0 pr-1">
+                {team?.captainId && (
+                  <div className="py-2 px-3 rounded-2xl bg-[#f4efe6] border border-[#0d3a24]/30 shadow-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[#111827] text-xs font-bold truncate">
+                          {team.captainId.name}
+                        </p>
+                        <div className="flex gap-1 mt-0.5">
+                          {(team.captainId.playerId?.skills || []).slice(0, 1).map((s) => (
+                            <SkillBadge key={s} skill={s} />
+                          ))}
+                        </div>
+                      </div>
+                      <span className="text-[9px] font-black uppercase tracking-wider bg-[#0d3a24] text-[#c59b27] px-2 py-0.5 rounded-full shrink-0">
+                        Captain
+                      </span>
+                    </div>
+                  </div>
+                )}
                 {mySquad.map((p) => {
                   const isTop = p._id === highestPlayer?._id;
                   return (

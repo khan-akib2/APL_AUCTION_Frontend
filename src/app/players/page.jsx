@@ -28,6 +28,7 @@ const STATUS_COLORS = {
   sold: 'text-amber-800 bg-amber-50 border-amber-200',
   unsold: 'text-stone-600 bg-stone-100 border-stone-200',
   resold: 'text-sky-800 bg-sky-50 border-sky-200',
+  captain: 'text-[#0d3a24] bg-[#f4efe6] border-[#c59b27]',
 };
 
 const SKILLS = ['All', 'Batsman', 'Bowler', 'All-rounder', 'Wicketkeeper', 'Fielder', 'Forward', 'Midfielder', 'Defender', 'Goalkeeper'];
@@ -56,6 +57,7 @@ export default function PlayersPage() {
   const counts = {
     all: players.length,
     available: players.filter(p => p.status === 'available').length,
+    captain: players.filter(p => p.status === 'captain' || p.isCaptain).length,
     sold: players.filter(p => p.status === 'sold').length,
     unsold: players.filter(p => p.status === 'unsold').length,
   };
@@ -66,11 +68,11 @@ export default function PlayersPage() {
       <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#e8e2d5] shadow-xs">
         <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="relative w-7 h-7 rounded-lg overflow-hidden shrink-0">
-              <Image src="/APL.png" alt="APL" fill className="object-contain" priority />
+            <div className="relative w-20 h-8 shrink-0">
+              <Image src="/RPL.png" alt="RPL" fill className="object-contain" priority />
             </div>
             <div>
-              <span className="text-[#0d3a24] font-black text-sm uppercase tracking-wide block leading-none">APL Auction</span>
+              <span className="text-[#0d3a24] font-black text-sm uppercase tracking-wide block leading-none">RPL Auction</span>
               <span className="text-[#c59b27] text-[9px] uppercase font-bold tracking-wider">Players Directory</span>
             </div>
           </Link>
@@ -119,6 +121,7 @@ export default function PlayersPage() {
           {[
             { key: 'all', label: `All (${counts.all})` },
             { key: 'available', label: `Available (${counts.available})` },
+            { key: 'captain', label: `Captains (${counts.captain})` },
             { key: 'sold', label: `Sold (${counts.sold})` },
             { key: 'unsold', label: `Unsold (${counts.unsold})` },
           ].map(s => (
@@ -198,6 +201,12 @@ export default function PlayersPage() {
                       <p className="text-[#9ca3af] text-[9px] uppercase tracking-wider font-semibold">Base</p>
                       <p className="text-[#0d3a24] text-xs font-black">{p.basePrice} pts</p>
                     </div>
+                    {(p.status === 'captain' || p.isCaptain) && (
+                      <div className="text-right">
+                        <p className="text-[#9ca3af] text-[9px] uppercase tracking-wider font-semibold">Team</p>
+                        <p className="text-[#0d3a24] text-[10px] font-bold truncate max-w-[85px]">{p.captainId?.teamId?.name || 'Captain'}</p>
+                      </div>
+                    )}
                     {p.status === 'sold' && p.soldTo && (
                       <div className="text-right">
                         <p className="text-[#9ca3af] text-[9px] uppercase tracking-wider font-semibold">Franchise</p>

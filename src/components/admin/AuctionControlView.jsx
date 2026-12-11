@@ -413,8 +413,8 @@ export default function AuctionControlView({ sport = 'cricket' }) {
     </div>
   );
 
-  const availableQueue = players.filter(p => p.status === 'available' && p.name.toLowerCase().includes(queueSearch.toLowerCase()));
-  const resalePlayers = players.filter(p => ['unsold', 'resold'].includes(p.status));
+  const availableQueue = players.filter(p => !p.isCaptain && p.status === 'available' && p.name.toLowerCase().includes(queueSearch.toLowerCase()));
+  const resalePlayers = players.filter(p => !p.isCaptain && ['unsold', 'resold'].includes(p.status));
   const lockedTeams = teams.filter(t => t.isLocked);
 
   return (

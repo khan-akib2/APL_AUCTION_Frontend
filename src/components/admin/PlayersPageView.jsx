@@ -15,12 +15,13 @@ const FOOTBALL_SKILLS = ['Forward', 'Midfielder', 'Defender', 'Goalkeeper'];
 const CRICKET_ROLES = ['Batsman', 'Bowler', 'All-Rounder', 'Wicketkeeper', 'Fielder'];
 const FOOTBALL_ROLES = ['Forward', 'Midfielder', 'Defender', 'Goalkeeper'];
 
-const STATUSES = ['available', 'sold', 'unsold', 'resold'];
+const STATUSES = ['available', 'sold', 'unsold', 'resold', 'captain'];
 const STATUS_COLORS = {
   available: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   sold: 'bg-amber-50 text-amber-800 border-amber-200',
   unsold: 'bg-stone-100 text-stone-600 border-stone-200',
   resold: 'bg-orange-50 text-orange-800 border-orange-200',
+  captain: 'bg-[#0d3a24]/10 text-[#0d3a24] border-[#0d3a24]/30',
 };
 
 const emptyForm = {
@@ -413,7 +414,7 @@ export default function PlayersPageView({ sport = 'cricket' }) {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `APL_${sportLabel}_Players.csv`);
+    link.setAttribute('download', `RPL_${sportLabel}_Players.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -513,6 +514,11 @@ export default function PlayersPageView({ sport = 'cricket' }) {
                           <div>
                             <div className="text-[#111827] font-semibold flex items-center gap-2">
                               <span>{p.name}</span>
+                              {(p.isCaptain || p.status === 'captain') && (
+                                <span className="bg-[#0d3a24] text-[#c59b27] text-[9px] px-1.5 py-0.5 rounded font-bold uppercase">
+                                  Captain
+                                </span>
+                              )}
                               {p.isMysteryPlayer && (
                                 <span className="bg-purple-100 text-purple-700 border border-purple-200 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase">
                                   Mystery
@@ -534,7 +540,13 @@ export default function PlayersPageView({ sport = 'cricket' }) {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-xs">
-                          {p.status === 'sold' && p.soldTo ? (
+                          {(p.isCaptain || p.status === 'captain') ? (
+                            <div>
+                              <span className="text-[#0d3a24] font-semibold">
+                                {p.captainId?.teamId?.name ? `Captain · ${p.captainId.teamId.name}` : 'Team Captain'}
+                              </span>
+                            </div>
+                          ) : p.status === 'sold' && p.soldTo ? (
                             <div>
                               <span className="text-[#111827] font-semibold">{p.soldTo.name}</span>
                               <span className="text-[#c59b27] ml-1.5 font-bold">({p.soldPrice} pts)</span>

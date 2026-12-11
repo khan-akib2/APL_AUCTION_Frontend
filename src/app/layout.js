@@ -4,13 +4,13 @@ import { AuthProvider } from "@/context/AuthContext";
 import { ToastProvider } from "@/components/Toast";
 
 export const metadata = {
-  title: "APL Sports Auction",
-  description: "Alliance Premiere League Sports Auction Platform",
+  title: "RPL Sports Auction",
+  description: "Rifah Premiere League Sports Auction Platform",
   robots: { index: true, follow: true },
   icons: {
-    icon: '/APL.png',
-    shortcut: '/APL.png',
-    apple: '/APL.png',
+    icon: '/RPL.png',
+    shortcut: '/RPL.png',
+    apple: '/RPL.png',
   },
 };
 
@@ -65,7 +65,7 @@ export default function RootLayout({ children }) {
                 e.message.indexOf('Refused to execute script') !== -1
               );
               if (isChunkScript || isChunkMsg) {
-                var chunkKey = 'apl_chunk_retry_' + (e.target ? e.target.src : 'err');
+                var chunkKey = 'rpl_chunk_retry_' + (e.target ? e.target.src : 'err');
                 if (!sessionStorage.getItem(chunkKey)) {
                   sessionStorage.setItem(chunkKey, '1');
                   window.location.reload();
